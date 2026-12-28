@@ -675,6 +675,51 @@ typedef struct ObjectContext {
     /* 0x4 */ ObjectEntry slots[1]; // num of them
 } ObjectContext; // size = 0xB0 (at least)
 
+// A light's settings, as OoT3D's: the point lights' glow (0x18E71C) reads the play state's list.
+typedef struct LightInfo {
+    /* 0x00 */ int8_t type; // LIGHT_DIRECTIONAL, or a point light: 0 without a glow, 2 with one
+    /* 0x04 */ float pos[3];
+    /* 0x10 */ uint8_t color[3];
+    /* 0x13 */ uint8_t drawGlow; // set by 0x18E71C while the light is on the screen
+    /* 0x16 */ int16_t radius;
+} LightInfo; // size = 0x18
+#define LIGHT_DIRECTIONAL 1 // LightInfo.type
+
+typedef struct LightNode {
+    /* 0x00 */ LightInfo* info;
+    /* 0x04 */ struct LightNode* prev;
+    /* 0x08 */ struct LightNode* next;
+} LightNode; // size = 0xC
+
+typedef struct LightContext {
+    /* 0x00 */ LightNode* listHead;
+} LightContext;
+
+// Water, read by the surface lookups 0x177878 and 0x4C0C7C.
+typedef struct WaterBox {
+    /* 0x00 */ int16_t xMin;
+    /* 0x02 */ int16_t ySurface;
+    /* 0x04 */ int16_t zMin;
+    /* 0x06 */ int16_t xLength;
+    /* 0x08 */ int16_t zLength;
+    /* 0x0C */ uint32_t properties; // WATERBOX_*
+} WaterBox; // size = 0x10
+// WaterBox.properties: the room it is in, and a flag that keeps it from being found.
+#define WATERBOX_ROOM_SHIFT 13
+#define WATERBOX_ROOM_ALL 0x3F
+#define WATERBOX_SKIPPED 0x80000
+
+typedef struct CollisionHeader {
+    /* 0x00 */ char unk_00[0x16];
+    /* 0x16 */ uint16_t numWaterBoxes; // at 0x14 in OoT3D, where this has the camera list's count
+    /* 0x18 */ char unk_18[0x10];
+    /* 0x28 */ WaterBox* waterBoxes;
+} CollisionHeader;
+
+typedef struct CollisionContext {
+    /* 0x0000 */ CollisionHeader* colHeader;
+} CollisionContext;
+
 typedef struct PlayState {
     /* 0x0000 */ char unk_0000[0x30];
     /* 0x0030 */ uint32_t buttonsHeld; // pad bits; bit 12 passes through from the pad
@@ -694,7 +739,11 @@ typedef struct PlayState {
     /* 0x05A0 */ char unk_05A0[0x4C8];
     /* 0x0A68 */ Camera* cameraPtrs[CAMERA_COUNT]; // the main camera first
     /* 0x0A78 */ int16_t activeCamera; // the index of the camera the view follows
-    /* 0x0A7A */ char unk_0A7A[0x1636];
+    /* 0x0A7A */ char unk_0A7A[0xE];
+    /* 0x0A88 */ LightContext lightCtx;
+    /* 0x0A8C */ char unk_0A8C[0x24];
+    /* 0x0AB0 */ CollisionContext colCtx;
+    /* 0x0AB4 */ char unk_0AB4[0x15FC];
     /* 0x20B0 */ ActorContext actorCtx;
     /* 0x2150 */ char unk_2150[0x2D8];
     /* 0x2428 */ CutsceneContext csCtx;
