@@ -709,10 +709,35 @@ typedef struct WaterBox {
 #define WATERBOX_ROOM_ALL 0x3F
 #define WATERBOX_SKIPPED 0x80000
 
+// A scene's collision polygon. A vertex's upper 3 bits are flags of the polygon.
+typedef struct {
+    /* 0x00 */ uint16_t type; // its place in CollisionHeader.surfaceTypes
+    /* 0x02 */ uint16_t vertices[3];
+    /* 0x08 */ int16_t normal[3]; // 0x7FFF is 1
+    /* 0x10 */ float dist;
+} CollisionPoly; // size = 0x14
+#define COLPOLY_VERTEX_MASK 0x1FFF
+
+// What a polygon is made of, two words: the low 4 bits of the second are the material that footsteps
+// sound of. Read from both games' scene files: 0xC is ice (MM3D's winter Mountain Village, Goron
+// Village and Snowhead Temple, OoT3D's Ice Cavern), 0xE is MM3D's snow.
+typedef struct {
+    /* 0x0 */ uint32_t data[2];
+} SurfaceType; // size = 0x8
+#define SURFACE_MATERIAL_MASK 0xF
+#define SURFACE_MATERIAL_ICE 0xC
+
 typedef struct CollisionHeader {
-    /* 0x00 */ char unk_00[0x16];
+    /* 0x00 */ char unk_00[0xE];
+    /* 0x0E */ uint16_t numVertices; // this and the counts after it are 2 bytes before in OoT3D
+    /* 0x10 */ uint16_t numPolygons;
+    /* 0x12 */ uint16_t numSurfaceTypes;
+    /* 0x14 */ char unk_14[0x2];
     /* 0x16 */ uint16_t numWaterBoxes; // at 0x14 in OoT3D, where this has the camera list's count
-    /* 0x18 */ char unk_18[0x10];
+    /* 0x18 */ void* vertices; // three int16_t each
+    /* 0x1C */ CollisionPoly* polygons;
+    /* 0x20 */ SurfaceType* surfaceTypes;
+    /* 0x24 */ char unk_24[0x4];
     /* 0x28 */ WaterBox* waterBoxes;
 } CollisionHeader;
 
